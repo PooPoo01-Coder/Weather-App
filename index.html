@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Clean Weather App</title>
+  <style>
+    
+    :root {
+      --bg: #f6fbff;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --accent: #1e90ff;
+      --radius: 12px;
+      --shadow: 0 6px 18px rgba(30, 40, 60, 0.08);
+      --maxw: 460px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, var(--bg), #eef7ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      color: #0f172a;
+    }
+
+    .app {
+      width: 100%;
+      max-width: var(--maxw);
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 18px;
+      margin: 0;
+    }
+
+    header small {
+      color: var(--muted);
+      font-size: 12px
+    }
+
+    .controls {
+      margin-top: 14px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #e6eefb;
+      background: #fff;
+      outline: none;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid rgba(30, 144, 255, 0.12);
+    }
+
+    .card {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #fff, #fbfeff);
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .weather-left {
+      flex: 1
+    }
+
+    .location {
+      font-weight: 700;
+      font-size: 16px
+    }
+
+    .temp {
+      font-size: 36px;
+      font-weight: 800;
+      margin-top: 6px
+    }
+
+    .desc {
+      color: var(--muted);
+      margin-top: 6px
+    }
+
+    .weather-right {
+      width: 110px;
+      text-align: center
+    }
+
+    .icon {
+      width: 96px;
+      height: 96px;
+      display: block;
+      margin: 0 auto
+    }
+
+    .meta {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px
+    }
+
+    .small {
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    .center {
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    footer {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center
+    }
+
+    @media (max-width:420px) {
+      .card {
+        flex-direction: column;
+        align-items: flex-start
+      }
+
+      .weather-right {
+        width: 100%;
+        text-align: left
+      }
+
+      .icon {
+        width: 72px;
+        height: 72px
+      }
+
+      .temp {
+        font-size: 28px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" role="application">
+    <header>
+      <div>
+        <h1>Clean Weather</h1>
+        <small>Weather finder</small>
+      </div>
+      <div class="small">Built by Varun.</div>
+    </header>
+
+    <div class="controls">
+      <input id="cityInput" type="text" placeholder="Enter city (e.g. Pune)" aria-label="city" />
+      <button id="searchBtn">Search</button>
+      <button id="geoBtn" class="ghost" title="Use your location">Use my location</button>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+      <div class="small">Units:</div>
+      <div class="center">
+        <button id="unitsToggle" class="ghost">°C</button>
+      </div>
+      <div id="status" class="small" style="margin-left:auto;color:var(--muted);"></div>
+    </div>
+
+    <div id="resultCard" class="card" style="display:none;" aria-live="polite">
+      <div class="weather-left">
+        <div class="location" id="loc">--</div>
+        <div class="temp" id="temp">--</div>
+        <div class="desc" id="desc">--</div>
+        <div class="meta" id="meta">--</div>
+      </div>
+      <div class="weather-right">
+        <img id="icon" class="icon" src="" alt="weather icon" />
+        <div class="small" id="more">--</div>
+      </div>
+    </div>
+
+    <div id="error" style="display:none;margin-top:12px;color:#b91c1c;font-weight:600"></div>
+
+    <footer>
+      
+    </footer>
+  </div>
+
+  <script>
+
+    const API_KEY = '001cd7507b7da699df7eeb0b91a64629';
+
+    const cityInput = document.getElementById('cityInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const geoBtn = document.getElementById('geoBtn');
+    const unitsToggle = document.getElementById('unitsToggle');
+    const statusEl = document.getElementById('status');
+
+    const resultCard = document.getElementById('resultCard');
+    const locEl = document.getElementById('loc');
+    const tempEl = document.getElementById('temp');
+    const descEl = document.getElementById('desc');
+    const metaEl = document.getElementById('meta');
+    const iconEl = document.getElementById('icon');
+    const moreEl = document.getElementById('more');
+    const errorEl = document.getElementById('error');
+
+    // State
+    let units = 'metric';
+
+    function setStatus(text) { statusEl.textContent = text || ''; }
+    function showError(text) { errorEl.style.display = 'block'; errorEl.textContent = text; }
+    function clearError() { errorEl.style.display = 'none'; errorEl.textContent = ''; }
+
+    function showLoading() { setStatus('Loading...'); }
+    function hideLoading() { setStatus(''); }
+
+    function formatTime(timestamp, timezoneOffset) {
+      const date = new Date((timestamp + timezoneOffset) * 1000);
+      return date.toUTCString().replace('GMT', '');
+    }
+
+    async function fetchWeatherByCity(city) {
+      clearError();
+      if (!API_KEY || API_KEY === 'YOUR_API_KEY') {
+        showError('Please set your API key in the code (replace YOUR_API_KEY).');
+        return;
+      }
+
+      showLoading();
+      try {
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=${units}&appid=${API_KEY}`;
+        const res = await fetch(url);
+        hideLoading();
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ message: res.statusText }));
+          throw new Error(err.message || 'Could not fetch weather');
+        }
+        const data = await res.json();
+        renderWeather(data);
+      } catch (err) {
+        hideLoading();
+        showError(err.message || 'Unknown error');
+        resultCard.style.display = 'none';
+      }
+    }
+
+    // ---------- fetch by coords (geolocation) ----------
+    async function fetchWeatherByCoords(lat, lon) {
+      clearError();
+      if (!API_KEY || API_KEY === 'YOUR_API_KEY') {
+        showError('Please set your API key in the code (replace YOUR_API_KEY).');
+        return;
+      }
+
+      showLoading();
+      try {
+        const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=${units}&appid=${API_KEY}`;
+        const res = await fetch(url);
+        hideLoading();
+        if (!res.ok) throw new Error('Failed to fetch weather for your location');
+        const data = await res.json();
+        renderWeather(data);
+      } catch (err) {
+        hideLoading();
+        showError(err.message || 'Unknown error');
+        resultCard.style.display = 'none';
+      }
+    }
+
+    // ---------- render ----------
+    function renderWeather(data) {
+      if (!data) return;
+      resultCard.style.display = 'flex';
+      const name = `${data.name}${data.sys && data.sys.country ? ', ' + data.sys.country : ''}`;
+      const temp = Math.round(data.main.temp) + (units === 'metric' ? '°C' : '°F');
+      const desc = data.weather && data.weather[0] && data.weather[0].description;
+      const icon = data.weather && data.weather[0] && data.weather[0].icon;
+      const humidity = data.main.humidity;
+      const wind = data.wind && data.wind.speed;
+
+      locEl.textContent = name;
+      tempEl.textContent = temp;
+      descEl.textContent = desc ? toTitleCase(desc) : '';
+      metaEl.textContent = `Humidity: ${humidity}% • Wind: ${wind} ${units === 'metric' ? 'm/s' : 'mph'}`;
+
+      if (icon) {
+        iconEl.src = `https://openweathermap.org/img/wn/${icon}@2x.png`;
+        iconEl.alt = desc || 'weather icon';
+      } else {
+        iconEl.src = '';
+        iconEl.alt = '';
+      }
+
+      if (data.sys) {
+        const sunrise = data.sys.sunrise;
+        const sunset = data.sys.sunset;
+        const tz = data.timezone;
+        moreEl.textContent = `Sunrise: ${formatTime(sunrise, tz)} • Sunset: ${formatTime(sunset, tz)}`;
+      } else {
+        moreEl.textContent = '';
+      }
+
+      clearError();
+    }
+
+    function toTitleCase(str) {
+      return str.split(' ').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
+    }
+
+    searchBtn.addEventListener('click', () => {
+      const city = cityInput.value.trim();
+      if (!city) { cityInput.focus(); return; }
+      fetchWeatherByCity(city);
+    });
+
+    cityInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') searchBtn.click();
+    });
+
+    geoBtn.addEventListener('click', () => {
+      clearError();
+      if (!navigator.geolocation) {
+        showError('Geolocation not supported in this browser.');
+        return;
+      }
+      showLoading();
+      navigator.geolocation.getCurrentPosition((pos) => {
+        hideLoading();
+        fetchWeatherByCoords(pos.coords.latitude, pos.coords.longitude);
+      }, (err) => {
+        hideLoading();
+        showError('Unable to get your location');
+      }, { timeout: 10000 });
+    });
+
+    unitsToggle.addEventListener('click', () => {
+      units = units === 'metric' ? 'imperial' : 'metric';
+      unitsToggle.textContent = units === 'metric' ? '°C' : '°F';
+
+      const city = cityInput.value.trim();
+      if (resultCard.style.display === 'flex' && city) fetchWeatherByCity(city);
+    });
+
+    cityInput.value = 'Pune';
+
+  </script>
+</body>
+
+</html>
